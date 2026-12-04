@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: retail_raw
+    description: Bronze landing tables written by src/ingest_retail.py. Never edited by dbt.
+    database: options-pipeline-de
+    schema: retail_raw
+    tables:
+      - name: raw_fx_rates
+        description: One reference rate per currency pair per day.
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 2, period: day}
+          error_after: {count: 5, period: day}
+
+      - name: raw_inventory
+        description: Daily stock-on-hand snapshot per SKU.
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 2, period: day}
+          error_after: {count: 5, period: day}
+
+      - name: raw_orders
+        description: Order line stream, appended per business date. Contains deliberate dirty rows.
+        loaded_at_field: ingested_at
+        freshness:
+          warn_after: {count: 2, period: day}
+          error_after: {count: 5, period: day}

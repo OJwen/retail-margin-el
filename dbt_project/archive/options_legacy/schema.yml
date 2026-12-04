@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_options
+    description: Cleaned one-row-per-contract option chain snapshots from the raw BigQuery landing table.
+    columns:
+      - name: contract_id
+        description: OCC option symbol, unique per contract per snapshot day.
+        tests:
+          - not_null
+      - name: ticker
+        tests:
+          - not_null
+      - name: option_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CALL', 'PUT']
+      - name: strike_price
+        tests:
+          - not_null
+      - name: bid_price
+        tests:
+          - not_null
+      - name: ask_price
+        tests:
+          - not_null
+      - name: bid_ask_spread
+        tests:
+          - not_null
+
+  - name: fct_daily_volatility
+    description: One row per ticker per trading day with volume, put/call ratio and average implied volatility.
+    columns:
+      - name: snapshot_date
+        tests:
+          - not_null
+      - name: ticker
+        tests:
+          - not_null
+      - name: put_call_volume_ratio
+        tests:
+          - not_null

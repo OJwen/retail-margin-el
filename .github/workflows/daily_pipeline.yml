@@ -1,0 +1,53 @@
+name: Daily Retail Margin ELT
+
+on:
+  schedule:
+    # 19:00 UTC = 06:00 AEST the next morning, weekdays only.
+    - cron: "0 19 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Write Google service account key
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          mkdir -p credentials
+          printf '%s' "$GCP_SA_KEY" > credentials/gcp_key.json
+
+      # The image is built on every push, so a broken Dockerfile fails here
+      # rather than silently on the nightly run.
+      - name: Build image
+        run: docker build -t retail-margin .
+
+      - name: Run pipeline
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_BUCKET_NAME: ${{ secrets.AWS_BUCKET_NAME }}
+          AWS_REGION: ap-southeast-2
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          STORAGE_MODE: s3
+          DATA_SOURCE_MODE: synthetic
+          # Scheduled runs only need the new day; the initial 30-day backfill
+          # already lives in the warehouse.
+          BACKFILL_DAYS: 2
+        run: |
+          docker run --rm \
+            -e AWS_ACCESS_KEY_ID \
+            -e AWS_SECRET_ACCESS_KEY \
+            -e AWS_BUCKET_NAME \
+            -e AWS_REGION \
+            -e GCP_PROJECT_ID \
+            -e STORAGE_MODE \
+            -e DATA_SOURCE_MODE \
+            -e BACKFILL_DAYS \
+            -e GOOGLE_APPLICATION_CREDENTIALS=/app/credentials/gcp_key.json \
+            -v "$GITHUB_WORKSPACE/credentials:/app/credentials:ro" \
+            retail-margin

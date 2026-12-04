@@ -1,0 +1,98 @@
+version: 2
+
+models:
+  - name: stg_fx_rates
+    description: Deduplicated daily AUD/CNY reference rates.
+    columns:
+      - name: rate_date
+        tests: [not_null]
+      - name: rate
+        tests: [not_null]
+      - name: quote_currency
+        tests:
+          - accepted_values:
+              values: ['CNY']
+
+  - name: stg_inventory
+    description: Daily stock snapshot, one row per SKU per day.
+    columns:
+      - name: sku
+        tests: [not_null]
+      - name: snapshot_date
+        tests: [not_null]
+      - name: units_on_hand
+        tests: [not_null]
+
+  - name: stg_orders
+    description: >
+      Cleaned orders - deduplicated on order_id, invalid quantities dropped,
+      unshippable rows (null postcode) dropped. Uniqueness of order_id here is
+      the proof that the dedupe rule works.
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - unique
+      - name: order_date
+        tests: [not_null]
+      - name: sku
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_products')
+              field: sku
+      - name: quantity
+        tests: [not_null]
+      - name: postcode
+        tests: [not_null]
+      - name: channel
+        tests:
+          - accepted_values:
+              values: ['web', 'marketplace', 'retail']
+
+  - name: int_inventory_costed
+    description: Stock snapshot with the CNY unit cost converted to AUD.
+    columns:
+      - name: sku
+        tests: [not_null]
+      - name: unit_cost_aud
+        tests: [not_null]
+      - name: aud_cny_rate
+        tests: [not_null]
+
+  - name: dim_products
+    description: One row per SKU with AUD retail price, landed cost and margin.
+    columns:
+      - name: sku
+        tests:
+          - not_null
+          - unique
+      - name: category
+        tests:
+          - accepted_values:
+              values: ['homewares', 'apparel', 'electronics']
+      - name: unit_cost_aud
+        tests: [not_null]
+
+  - name: fct_daily_product_margins
+    description: Daily units, revenue, landed cost, profit and margin per SKU.
+    columns:
+      - name: order_date
+        tests: [not_null]
+      - name: sku
+        tests: [not_null]
+      - name: revenue_aud
+        tests: [not_null]
+      - name: profit_margin_pct
+        tests: [not_null]
+
+  - name: mart_stockout_alerts
+    description: Days of cover per SKU with a 7-day stockout risk flag.
+    columns:
+      - name: sku
+        tests: [not_null]
+      - name: stock_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['stockout_risk_7d', 'below_reorder_point', 'no_recent_demand', 'healthy']

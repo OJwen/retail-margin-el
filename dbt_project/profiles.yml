@@ -1,0 +1,17 @@
+retail_margin:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      # Every value comes from the environment, with a working default, so the
+      # same file works locally and inside the container. dbt resolves the
+      # relative keyfile against the directory you run it from.
+      project: "{{ env_var('GCP_PROJECT_ID', 'options-pipeline-de') }}"
+      dataset: "{{ env_var('DBT_DATASET', 'retail_analytics') }}"
+      keyfile: "{{ env_var('DBT_KEYFILE', '../credentials/gcp_key.json') }}"
+      threads: 4
+      location: australia-southeast1
+      priority: interactive
+      timeout_seconds: 300
+      retries: 1
