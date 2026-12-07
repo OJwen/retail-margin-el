@@ -129,6 +129,15 @@ docker run --rm --env-file .env -v "$PWD/credentials:/app/credentials:ro" retail
 
 ## Design notes worth arguing about
 
+- **Full rebuild by design, not by oversight.** Every model is `materialized='table'`,
+  so each run recomputes all history. The reason is the free tier: BigQuery's sandbox
+  rejects DML, and `MERGE` is DML, so every incremental strategy dbt offers on BigQuery
+  is unavailable. On a billed project the same models become incremental and each run
+  merges one day into the existing partitions instead of rebuilding them —
+  the ready-to-swap versions, with the lookback rationale and their own caveats, are in
+  [`dbt_project/alt_incremental/`](dbt_project/alt_incremental/README.md). At 15 SKUs
+  full rebuilds cost seconds; at 15,000 they would cost every row of history, every
+  night.
 - **Idempotency** is per partition, not per run. Bronze files and BigQuery partitions
   are both keyed by business date, so a failed or repeated run converges instead of
   duplicating.
@@ -144,7 +153,8 @@ docker run --rm --env-file .env -v "$PWD/credentials:/app/credentials:ro" retail
 ## Limitations
 
 - 30 days of history. Anything trend-shaped needs more before it means much.
-- No incremental models — tables are full rebuilds, fine at 15 SKUs, not at 15,000.
+- Full-rebuild tables (see design notes). The incremental models exist but are not
+  enabled, because enabling them needs billing on the GCP project.
 - No CI on pull requests yet, only the scheduled run.
 - Supplier cost is a snapshot, not a slowly-changing dimension, so historical margins
   are restated whenever the catalogue changes.

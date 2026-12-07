@@ -1,5 +1,9 @@
 {{ config(materialized='table') }}
 
+-- Free-tier build: full rebuild every run, because the BigQuery sandbox rejects the
+-- MERGE that an incremental model needs. The incremental version is ready to swap in,
+-- with the reasoning and the caveats, in dbt_project/alt_incremental/.
+--
 -- Daily margin per SKU. Grain: one row per order_date per sku.
 --
 -- Revenue is actual AUD sold. Cost is landed cost *and* marketplace commission:

@@ -1,5 +1,9 @@
 {{ config(materialized='table') }}
 
+-- Free-tier build: full rebuild every run, because the BigQuery sandbox rejects the
+-- MERGE that an incremental model needs. The incremental version is ready to swap in,
+-- with the reasoning and the caveats, in dbt_project/alt_incremental/.
+--
 -- Which SKUs are about to run out.
 --
 -- velocity   = average units sold per day over the trailing 7 days
